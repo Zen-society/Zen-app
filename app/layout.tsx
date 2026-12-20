@@ -6,6 +6,11 @@ export const metadata: Metadata = {
   title: 'Zen — わたしのZen空間',
   description:
     '循環する「Zen」と、積み上がる貢献ポイント「Zen+」。買い物・ミッション・コミュニティ・メタバースがつながる新しい生活プラットフォーム。',
+  openGraph: {
+    title: 'Zen — わたしのZen空間',
+    description:
+      '循環する「Zen」と、積み上がる貢献ポイント「Zen+」。買い物・ミッション・コミュニティ・メタバースがつながる新しい生活プラットフォーム。',
+  },
 }
 
 export const viewport: Viewport = {

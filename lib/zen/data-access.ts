@@ -21,6 +21,79 @@ export const DEMO_USER_ID = 'demo-user-0001'
 export const DEMO_STORE_ID = 'demo-store-0001'
 export const COMMON_RESERVE_USER_ID = 'common-reserve-0001'
 
+// === マッパー関数 (DBのsnake_caseとTypeScriptのcamelCaseを相互変換) ===
+
+function toUser(row: any): User {
+  return {
+    id: String(row.id),
+    name: row.name,
+    displayName: row.display_name ?? row.displayName ?? row.name,
+    isDemo: Boolean(row.is_demo ?? row.isDemo),
+    accountType: row.account_type ?? row.accountType ?? 'user',
+    createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString(),
+  }
+}
+
+function toAssetAccount(row: any): AssetAccount {
+  return {
+    id: String(row.id),
+    userId: row.user_id ?? row.userId,
+    assetType: row.asset_type ?? row.assetType,
+    createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString(),
+  }
+}
+
+function toLot(row: any): ZenLot {
+  return {
+    id: String(row.id),
+    accountId: row.account_id ?? row.accountId,
+    amount: Number(row.amount),
+    remainingAmount: Number(row.remaining_amount ?? row.remainingAmount ?? row.amount),
+    issuedAt: row.issued_at ?? row.issuedAt,
+    expiresAt: row.expires_at ?? row.expiresAt,
+    sourceEventId: row.source_event_id ?? row.sourceEventId ?? '',
+    status: row.status,
+    lockedAmount: Number(row.locked_amount ?? row.lockedAmount ?? 0),
+    originalLotId: row.original_lot_id ?? row.originalLotId,
+    parentEventId: row.parent_event_id ?? row.parentEventId,
+  }
+}
+
+function toLedgerEvent(row: any): LedgerEvent {
+  return {
+    id: String(row.id),
+    eventType: row.event_type ?? row.eventType,
+    accountId: row.account_id ?? row.accountId,
+    fromAccountId: row.from_account_id ?? row.fromAccountId,
+    toAccountId: row.to_account_id ?? row.toAccountId,
+    assetType: row.asset_type ?? row.assetType,
+    amount: Number(row.amount),
+    lotId: row.lot_id ?? row.lotId,
+    newExpiresAt: row.new_expires_at ?? row.newExpiresAt,
+    parentEventId: row.parent_event_id ?? row.parentEventId,
+    transactionId: row.transaction_id ?? row.transactionId,
+    reason: row.reason || '',
+    status: row.status || 'confirmed',
+    createdAt: row.created_at ?? row.createdAt ?? new Date().toISOString(),
+    metadata: row.metadata,
+  }
+}
+
+function toLockRecord(row: any): LockRecord {
+  return {
+    id: String(row.id),
+    accountId: row.account_id ?? row.accountId,
+    lotId: row.lot_id ?? row.lotId,
+    assetType: row.asset_type ?? row.assetType,
+    amount: Number(row.amount),
+    lockedAt: row.locked_at ?? row.lockedAt ?? new Date().toISOString(),
+    unlockAt: row.unlock_at ?? row.unlockAt,
+    status: row.status,
+    lockedByEventId: row.locked_by_event_id ?? row.lockedByEventId,
+    unlockedByEventId: row.unlocked_by_event_id ?? row.unlockedByEventId,
+  }
+}
+
 // === ユーザー ===
 
 export async function getOrCreateDemoUser(): Promise<User | null> {
@@ -30,7 +103,7 @@ export async function getOrCreateDemoUser(): Promise<User | null> {
     .eq('id', DEMO_USER_ID)
     .maybeSingle()
 
-  if (existing) return existing as unknown as User
+  if (existing) return toUser(existing)
 
   const { data, error } = await supabase
     .from('zen_users')
@@ -44,11 +117,11 @@ export async function getOrCreateDemoUser(): Promise<User | null> {
     .select()
     .maybeSingle()
 
-  if (error) {
-    console.error('Failed to create demo user:', error)
+  if (error || !data) {
+    if (error) console.error('Failed to create demo user:', error)
     return null
   }
-  return data as unknown as User
+  return toUser(data)
 }
 
 // === 資産口座 ===
@@ -64,11 +137,11 @@ export async function getAssetAccount(
     .eq('asset_type', assetType)
     .maybeSingle()
 
-  if (error) {
-    console.error('Failed to get asset account:', error)
+  if (error || !data) {
+    if (error) console.error('Failed to get asset account:', error)
     return null
   }
-  return data as unknown as AssetAccount | null
+  return toAssetAccount(data)
 }
 
 export async function getOrCreateAssetAccount(
@@ -84,11 +157,11 @@ export async function getOrCreateAssetAccount(
     .select()
     .maybeSingle()
 
-  if (error) {
-    console.error('Failed to create asset account:', error)
+  if (error || !data) {
+    if (error) console.error('Failed to create asset account:', error)
     return null
   }
-  return data as unknown as AssetAccount
+  return toAssetAccount(data)
 }
 
 // === ロット ===
@@ -104,21 +177,32 @@ export async function getLots(accountId: string): Promise<ZenLot[]> {
     console.error('Failed to get lots:', error)
     return []
   }
-  return (data || []) as unknown as ZenLot[]
+  return (data || []).map(toLot)
 }
 
 export async function insertLot(lot: Omit<ZenLot, 'id'>): Promise<ZenLot | null> {
   const { data, error } = await supabase
     .from('zen_lots')
-    .insert(lot)
+    .insert({
+      account_id: lot.accountId,
+      amount: lot.amount,
+      remaining_amount: lot.remainingAmount,
+      issued_at: lot.issuedAt,
+      expires_at: lot.expiresAt,
+      source_event_id: lot.sourceEventId,
+      status: lot.status,
+      locked_amount: lot.lockedAmount,
+      original_lot_id: lot.originalLotId,
+      parent_event_id: lot.parentEventId,
+    })
     .select()
     .maybeSingle()
 
-  if (error) {
-    console.error('Failed to insert lot:', error)
+  if (error || !data) {
+    if (error) console.error('Failed to insert lot:', error)
     return null
   }
-  return data as unknown as ZenLot
+  return toLot(data)
 }
 
 export async function updateLotRemaining(
@@ -149,7 +233,7 @@ export async function getLedgerEvents(accountId?: string): Promise<LedgerEvent[]
     console.error('Failed to get ledger events:', error)
     return []
   }
-  return (data || []) as unknown as LedgerEvent[]
+  return (data || []).map(toLedgerEvent)
 }
 
 export async function insertLedgerEvent(
@@ -175,11 +259,11 @@ export async function insertLedgerEvent(
     .select()
     .maybeSingle()
 
-  if (error) {
-    console.error('Failed to insert ledger event:', error)
+  if (error || !data) {
+    if (error) console.error('Failed to insert ledger event:', error)
     return null
   }
-  return data as unknown as LedgerEvent
+  return toLedgerEvent(data)
 }
 
 // === ロック記録 ===
@@ -196,7 +280,7 @@ export async function getLockRecords(accountId: string): Promise<LockRecord[]> {
     console.error('Failed to get lock records:', error)
     return []
   }
-  return (data || []) as unknown as LockRecord[]
+  return (data || []).map(toLockRecord)
 }
 
 // === 残高サマリー ===
@@ -225,7 +309,8 @@ export async function getReserveBalance(): Promise<number> {
     .maybeSingle()
 
   if (error || !data) return 0
-  return (data as { balance: number }).balance
+  const row = data as Record<string, unknown>
+  return Number(row.balance || 0)
 }
 
 export async function updateReserveBalance(newBalance: number): Promise<void> {

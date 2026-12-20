@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState, useCallback, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -14,7 +14,7 @@ import { TransactionScreen } from '@/components/zen/transaction-screen'
 import { WalletCards } from '@/components/zen/wallet-cards'
 import { ZenPager } from '@/components/zen/zen-pager'
 
-type OverlayType = 'transaction' | 'history' | null
+type OverlayType = 'transaction' | 'history' | 'support' | null
 
 function Overlay({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -77,3 +77,4 @@ export default function HomePage() {
     </>
   )
 }
+

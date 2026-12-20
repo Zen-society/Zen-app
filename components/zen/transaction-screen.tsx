@@ -1,4 +1,4 @@
-'use client'
+﻿'use client'
 
 import { useState } from 'react'
 import { ArrowRight, CheckCircle2, Loader2, ShoppingBag } from 'lucide-react'
@@ -8,7 +8,7 @@ import { formatNumber } from '@/lib/zen-data'
 
 export function TransactionScreen() {
   const [priceYen, setPriceYen] = useState(1000)
-  const [applicationRate, setApplicationRate] = useState(ZEN_CONFIG.baseApplicationRate)
+  const [applicationRate, setApplicationRate] = useState<number>(ZEN_CONFIG.baseApplicationRate)
   const [availableZen, setAvailableZen] = useState(15782)
   const [processing, setProcessing] = useState(false)
   const [showConfirm, setShowConfirm] = useState(false)
@@ -199,3 +199,4 @@ export function TransactionScreen() {
     </div>
   )
 }
+

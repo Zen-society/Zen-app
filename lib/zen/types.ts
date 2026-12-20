@@ -1,4 +1,4 @@
-export type AccountType = 'user' | 'store' | 'business' | 'common_reserve'
+﻿export type AccountType = 'user' | 'store' | 'business' | 'common_reserve'
 
 export type AssetType = 'zen' | 'zen_plus' | 'common_reserve'
 
@@ -56,6 +56,7 @@ export interface LedgerEvent {
   status: EventStatus
   createdAt: string
   metadata?: Record<string, unknown>
+  sourceEventId?: string
 }
 
 export interface LockRecord {
@@ -152,3 +153,4 @@ export interface EngineResult {
   locks: LockRecord[]
   errors: string[]
 }
+

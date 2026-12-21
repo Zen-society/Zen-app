@@ -4,6 +4,7 @@ import Image from 'next/image'
 import { ArrowUpRight, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { mockRoom, mockUser } from '@/lib/zen-data'
+import { RoomLayoutPanel } from '@/components/zen/room-layout-panel'
 
 export function RoomPortal() {
   return (
@@ -48,6 +49,10 @@ export function RoomPortal() {
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </button>
         </div>
+      </div>
+
+      <div className="mt-4">
+        <RoomLayoutPanel />
       </div>
     </section>
   )

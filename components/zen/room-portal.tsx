@@ -1,12 +1,52 @@
 'use client'
 
+// ZEN_PORTAL_PUNI_V1
+import { useEffect, useRef, useState } from 'react'
 import Image from 'next/image'
 import { ArrowUpRight, Users } from 'lucide-react'
 import { toast } from 'sonner'
 import { mockRoom, mockUser } from '@/lib/zen-data'
-import { RoomLayoutPanel } from '@/components/zen/room-layout-panel'
+import { createSquashState, pokeSquash, stepSquashState } from '@/lib/zen/physics-kernel'
+import { VOXEL_PHYSICS_PRESETS } from '@/lib/zen/voxel-types'
 
-export function RoomPortal() {
+interface RoomPortalProps {
+  onEnter?: () => void
+}
+
+export function RoomPortal({ onEnter }: RoomPortalProps) {
+  const [puniScale, setPuniScale] = useState<{ sx: number; sy: number }>({ sx: 1, sy: 1 })
+  const squashRef = useRef(createSquashState())
+  const rafRef = useRef<number | null>(null)
+  const lastMsRef = useRef<number>(0)
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current)
+        rafRef.current = null
+      }
+    }
+  }, [])
+
+  const handlePuniTap = () => {
+    pokeSquash(squashRef.current, 'y', 0.2)
+    if (rafRef.current !== null) return
+    lastMsRef.current = performance.now()
+    const tick = (nowMs: number) => {
+      const dt = (nowMs - lastMsRef.current) / 1000
+      lastMsRef.current = nowMs
+      const sc = stepSquashState(squashRef.current, VOXEL_PHYSICS_PRESETS.slime, dt)
+      setPuniScale({ sx: sc.sx, sy: sc.sy })
+      if (squashRef.current.sleeping) {
+        setPuniScale({ sx: 1, sy: 1 })
+        rafRef.current = null
+        return
+      }
+      rafRef.current = window.requestAnimationFrame(tick)
+    }
+    rafRef.current = window.requestAnimationFrame(tick)
+  }
+
   return (
     <section aria-labelledby="room-heading" className="px-5">
       <div className="relative overflow-hidden rounded-[2rem] bg-gradient-to-b from-white to-zen-mint-soft shadow-[0_20px_40px_-24px_rgba(18,51,46,0.35)] ring-1 ring-zen-ink/5">
@@ -24,16 +64,26 @@ export function RoomPortal() {
           </span>
         </div>
 
-        <div className="relative mx-auto aspect-[4/3] w-full max-w-sm">
+        <button
+          type="button"
+          onClick={handlePuniTap}
+          aria-label="マイルームをぷにぷにする"
+          className="relative mx-auto block aspect-[4/3] w-full max-w-sm cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-zen-mint"
+          style={{
+            transform: `scale3d(${puniScale.sx.toFixed(4)}, ${puniScale.sy.toFixed(4)}, 1)`,
+            transformOrigin: '50% 82%',
+            willChange: puniScale.sx === 1 && puniScale.sy === 1 ? 'auto' : 'transform',
+          }}
+        >
           <Image
             src={mockRoom.imageSrc}
             alt={mockRoom.imageAlt}
             fill
             priority
             sizes="(max-width: 448px) 100vw, 384px"
-            className="object-contain"
+            className="pointer-events-none select-none object-contain"
           />
-        </div>
+        </button>
 
         <div className="flex items-center justify-between gap-3 px-5 pb-5">
           <div className="min-w-0">
@@ -42,17 +92,13 @@ export function RoomPortal() {
           </div>
           <button
             type="button"
-            onClick={() => toast('マイルームに入ります')}
+            onClick={() => (onEnter ? onEnter() : toast('マイルームに入ります'))}
             className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-zen-ink px-4 py-2.5 text-sm font-bold text-white transition hover:bg-zen-mint-deep"
           >
             ルームに入る
             <ArrowUpRight className="size-4" aria-hidden="true" />
           </button>
         </div>
-      </div>
-
-      <div className="mt-4">
-        <RoomLayoutPanel />
       </div>
     </section>
   )

@@ -1,4 +1,4 @@
-﻿'use client'
+'use client'
 
 import { useState, useCallback, type ReactNode } from 'react'
 import { X } from 'lucide-react'
@@ -10,11 +10,12 @@ import { HistoryScreen } from '@/components/zen/history-screen'
 import { MissionStrip } from '@/components/zen/mission-strip'
 import { QuickActions } from '@/components/zen/quick-actions'
 import { RoomPortal } from '@/components/zen/room-portal'
+import { RoomScreen } from '@/components/zen/room-screen'
 import { TransactionScreen } from '@/components/zen/transaction-screen'
 import { WalletCards } from '@/components/zen/wallet-cards'
 import { ZenPager } from '@/components/zen/zen-pager'
 
-type OverlayType = 'transaction' | 'history' | 'support' | null
+type OverlayType = 'room' | 'transaction' | 'history' | 'support' | null
 
 function Overlay({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
   return (
@@ -55,7 +56,7 @@ export default function HomePage() {
           <>
             <AppHeader />
             <main className="flex flex-col gap-6">
-              <RoomPortal />
+              <RoomPortal onEnter={() => openOverlay('room')} />
               <WalletCards />
               <QuickActions onAction={openOverlay} />
               <MissionStrip />
@@ -67,6 +68,11 @@ export default function HomePage() {
       {overlay === 'transaction' && (
         <Overlay title="お買い物" onClose={closeOverlay}>
           <TransactionScreen />
+        </Overlay>
+      )}
+      {overlay === 'room' && (
+        <Overlay title="わたしのマイルーム" onClose={closeOverlay}>
+          <RoomScreen />
         </Overlay>
       )}
       {overlay === 'history' && (
